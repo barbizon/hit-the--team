@@ -1,0 +1,4 @@
+data/*
+!data/persons.json
+!data/teams.json
+__pycache__/

@@ -1,0 +1,56 @@
+[
+ {
+  "id": "c6218a76",
+  "name": "Звёзды",
+  "people": {
+   "674d9564": {
+    "serious": 4,
+    "speech": 7
+   },
+   "9545ecee": {
+    "serious": 3,
+    "speech": 4
+   },
+   "ad3558c6": {
+    "serious": 5,
+    "speech": 5
+   },
+   "132a4621": {
+    "serious": 2,
+    "speech": 2
+   },
+   "f97b6946": {
+    "serious": 4,
+    "speech": 4
+   },
+   "2e32d22d": {
+    "serious": 0,
+    "speech": 3
+   },
+   "43ed1cc4": {
+    "serious": 8,
+    "speech": 9
+   }
+  },
+  "scene": "drinks"
+ },
+ {
+  "id": "b2176f00",
+  "name": "IT",
+  "people": {
+   "f9c8bf75": {
+    "serious": 6,
+    "speech": 7
+   },
+   "50bcab15": {
+    "serious": 3,
+    "speech": 4
+   },
+   "839bafa7": {
+    "serious": 5,
+    "speech": 6
+   }
+  },
+  "scene": "drinks"
+ }
+]

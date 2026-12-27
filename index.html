@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hit the team</title>
+<style>
+:root { --bg:#f6f3ee; --card:#fff; --text:#2b2622; --soft:#7b726a; --line:#e2dbd1; --accent:#a8522a; --mine:#f3dfd3; color-scheme:light dark }
+@media (prefers-color-scheme:dark) { :root { --bg:#1d1a18; --card:#282421; --text:#ece5dd; --soft:#a2978c; --line:#3b3530; --accent:#e08a5b; --mine:#4a3327 } }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; height:100vh; display:grid; grid-template:auto 1fr / 270px 1fr; font:15px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--text) }
+header { grid-column:1/-1; display:flex; gap:12px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line) }
+header b { font-size:17px; margin-right:auto }
+aside { padding:14px; overflow:auto; border-right:1px solid var(--line) }
+main { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden }
+h2 { font-size:13px; color:var(--soft); margin:18px 0 6px; font-weight:600 } h2:first-child { margin-top:0 }
+button,select,input,textarea { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 11px }
+button { cursor:pointer } button:disabled { opacity:.5; cursor:default }
+button.main { background:var(--accent); border-color:var(--accent); color:#fff }
+button.row { display:block; width:100%; text-align:left; border-color:transparent; background:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+button.talk { padding-left:26px; font-size:14px } button.row:hover, button.row.on { background:var(--card); border-color:var(--line) }
+:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+input[type=range] { padding:0; accent-color:var(--accent); width:100% }
+#top { display:flex; gap:10px; align-items:center; padding:10px 18px; border-bottom:1px solid var(--line) }
+.topic { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } #top>:not(.topic) { flex:none }
+#stage { flex:1; overflow:auto; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(165px,320px); justify-content:safe center; align-content:safe center; gap:12px; padding:12px; --drunk:0 }
+.card { position:relative; min-height:270px; container-type:inline-size; display:flex; flex-direction:column; justify-content:flex-end; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; opacity:.85 }
+.card.speaking { opacity:1; border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) }
+.balloon { position:relative; width:100%; background:var(--mine); border-radius:14px; padding:9px 13px; margin-bottom:6px }
+.balloon::after { content:""; position:absolute; top:100%; left:32px; border:9px solid transparent; border-top-color:var(--mine) }
+.words { max-height:130px; overflow:auto; overflow-wrap:anywhere; white-space:pre-wrap } .who { flex:1; min-width:0 } .who b { display:block; line-height:1.25; overflow-wrap:break-word }
+.person { display:flex; gap:10px; align-items:center }
+#pausesLabel { padding:8px 18px 0 }
+.photo { width:92px; height:92px; border-radius:50%; object-fit:cover; flex:none } .photo svg { display:block; border-radius:50% }
+.flush { fill:#d8412f; opacity:calc(var(--drunk) * .55) } .speaking .mouth { animation:talk .35s 5 alternate; transform-origin:50px 63px } @keyframes talk { to { transform:scaleY(1.9) } }
+@container (max-width:225px) { .person { flex-direction:column; gap:4px } .person .photo { width:64px; height:64px } .who { width:100%; text-align:center; font-size:14px } .who .soft { display:none } .words { max-height:88px; font-size:14px } .balloon { padding:8px 10px } .balloon::after { left:50%; margin-left:-9px } }
+@media (prefers-reduced-motion:reduce) { .speaking .mouth { animation:none } }
+.before { height:44px; overflow:auto; font-size:13px; color:var(--soft); overflow-wrap:anywhere } .before div { padding:4px 0; border-top:1px solid var(--line) }
+.levels { width:100% } .level { display:grid; grid-template-columns:36px 1fr 42px; gap:5px; align-items:center; font-size:12px; color:var(--soft) } .level span:last-child { text-align:right }
+.x { position:absolute; top:6px; right:8px; border:0; background:none; padding:0 4px; color:var(--soft) }
+.event { color:var(--soft); font-size:13px }
+.ends { display:flex; justify-content:space-between; font-size:12px; color:var(--soft) }
+#talk { flex:none; height:23vh; overflow:auto; padding:10px 18px; border-top:1px solid var(--line); font-size:14px } #stage[hidden] + #talk { height:auto; flex:1; border:0 }
+.msg { padding:2px 0; overflow-wrap:anywhere; white-space:pre-wrap } .msg b { color:var(--accent) }
+.pick { display:flex; gap:12px; align-items:center; margin-bottom:11px } .pick label { flex:1; min-width:0; margin:0 } .pick .photo { width:64px; height:64px }
+.soft { color:var(--soft); font-size:13px } #error { color:#c2362b; padding:0 18px 8px; overflow-wrap:anywhere }
+#mic.on { background:#c2362b; border-color:#c2362b } #meIcon { flex:none; align-self:center; padding:0; border:0; background:none; border-radius:50% } #meIcon .photo { width:44px; height:44px; pointer-events:none }
+form#say { display:flex; gap:8px; padding:12px 18px; border-top:1px solid var(--line) } #text { flex:1; resize:none; min-width:0 }
+dialog { border:1px solid var(--line); border-radius:14px; background:var(--bg); color:var(--text); width:min(520px,94vw); max-height:94vh; overflow:auto; padding:20px }
+dialog::backdrop { background:#0007 } dialog label { display:block; margin-bottom:11px } dialog label>:is(input,select,textarea) { display:block; width:100%; margin-top:3px }
+#photoBox { width:auto; padding:0; border:0; border-radius:18px; overflow:hidden } #bigPhoto { display:block; width:min(80vh,90vw); cursor:pointer } img.photo { cursor:zoom-in }
+#personBox { width:min(1080px,96vw) } .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:0 26px } .cols h2 { margin:0 0 8px }
+dialog h3 { margin:0 0 14px } .bar { display:flex; gap:8px; justify-content:flex-end; margin-top:14px } .bar .left { margin-right:auto }
+.check { display:flex !important; gap:8px; align-items:center } .check input { width:auto !important; margin:0 !important }
+table { width:100%; border-collapse:collapse; margin-top:12px } td,th { text-align:right; padding:5px 4px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums } td:first-child,th:first-child { text-align:left } th { font-size:12px; color:var(--soft) }
+@media (max-width:700px) { body { grid-template:auto auto 1fr / 1fr } aside { max-height:30vh; border-right:0; border-bottom:1px solid var(--line) } header { flex-wrap:wrap } }
+</style>
+
+<header><b>Hit the team</b>
+  <select id="language" aria-label="Language they speak"></select>
+  <button id="voice" title="Read their lines aloud"></button>
+  <button id="usageOpen">Usage</button>
+  <button id="reload" title="Load the page again (⌘R)">↻ Refresh</button></header>
+
+<aside>
+  <h2>Persons</h2><div id="persons"></div><button class="row soft" id="addPerson">+ Add a person</button>
+  <h2>Teams</h2><div id="teams"></div>
+  <h2>Other rooms</h2><button class="main" id="addRoom" style="width:100%;margin-bottom:6px">New room</button><div id="rooms"></div>
+</aside>
+
+<main>
+  <div id="top" hidden></div>
+  <div id="stage" hidden></div>
+  <div id="talk" aria-live="polite"></div>
+  <div id="error" role="alert"></div>
+  <label id="pausesLabel" class="soft"><input type="checkbox" id="pauses"> They start to speak when a pause comes</label>
+  <form id="say" hidden><button type="button" id="meIcon" title="You" aria-label="You"></button><textarea id="text" rows="2" placeholder="Say something… (Enter sends)" aria-label="Your message"></textarea>
+    <button type="button" id="mic" title="Speak instead of typing; it is sent after 3 seconds of silence or when you click again">🎤</button><button class="main" id="send">Send</button><button type="button" id="alone" title="They talk among themselves, 3-10 rounds; write any time to join in">Let them talk</button><button type="button" id="pause"></button><button type="button" id="pour" title="One more round: a toast, and everyone gets a little drunker">🍻 Pour</button></form>
+</main>
+
+<dialog id="personBox"><form id="personForm">
+  <h3 id="personTitle"></h3>
+  <label id="templatePick">Start from <select name="template"></select></label>
+  <div class="cols"><section><h2>Who</h2>
+  <label><span id="nameText"></span> <input name="name" required></label>
+  <div class="pick"><span id="photoNow"></span><label>Photo <input type="file" id="photoFile" accept="image/*"></label><button type="button" id="photoNone">Drawn face</button><input type="hidden" name="photo"></div>
+  <label>Sex <select name="sex"><option>man</option><option>woman</option></select></label>
+  <label>Age <input name="age" maxlength="20" placeholder="45"></label>
+  <label>Emoji <input name="emoji" maxlength="8"></label>
+  </section><section><h2>Life</h2>
+  <label>Profession or speciality <input name="speciality" required placeholder="physicist, chef, drinking buddy…"></label>
+  <label>Education <input name="education" maxlength="200" placeholder="music school, left university after two years…"></label>
+  <label>Family <input name="family" maxlength="200" placeholder="married, two sons; divorced; single…"></label>
+  <label>Hobbies <input name="hobbies" maxlength="200" placeholder="fishing, chess, old motorcycles…"></label>
+  <label>Own details <textarea name="details" rows="4" placeholder="Character, past, tastes, habits, weaknesses"></textarea></label>
+  </section><section><h2>Manner</h2>
+  <label>Personality <select name="personality"></select><span class="soft" id="manner"></span></label>
+  <label>When drunk (only in a room with drinks) <select name="drunk"></select><span class="soft" id="drunkText"></span></label>
+  <label>How serious <input type="range" name="serious" min="0" max="10"><span class="ends"><span>funny</span><span>serious</span></span></label>
+  <label>Speech <input type="range" name="speech" min="0" max="10"><span class="ends"><span>rough, dirty jokes</span><span>polite, formal</span></span></label>
+  <label>Account and model <select name="ai"></select></label>
+  </section></div>
+  <div class="soft" id="personError" role="alert"></div>
+  <div class="bar"><button type="button" class="left" id="personDelete">Delete</button><button type="button" id="personCopy">Duplicate</button>
+    <button type="button" data-close>Cancel</button><button class="main">Save</button></div></form></dialog>
+
+<dialog id="roomBox"><form id="roomForm"><h3 id="roomTitle"></h3>
+  <label id="nameLabel">Room name <input name="name" maxlength="60" placeholder="Friday at my place, New battery idea…"></label>
+  <label id="scenePick">Kind of room <select name="scene"></select></label>
+  <label id="topicLabel">Subject for everyone <input name="topic" maxlength="200" placeholder="How do we store solar energy until winter?"></label>
+  <label id="teamPick">Whole team <select name="team"></select></label>
+  <div class="soft">Persons</div><div id="guests"></div>
+  
+  <div class="soft" id="roomError" role="alert"></div>
+  <div class="bar"><button type="button" class="left" id="teamDelete">Delete team</button><button type="button" data-close>Cancel</button><button class="main" id="roomSave"></button></div></form></dialog>
+
+<dialog id="photoBox" data-close><img id="bigPhoto" alt=""></dialog>
+
+<dialog id="meBox"><h3>You</h3>
+  <label>Sex <select id="meSex"><option value="">Not set</option><option>man</option><option>woman</option></select></label>
+  <div class="soft">So they address you correctly, for example in Russian.</div>
+  <div class="pick" style="margin-top:11px"><span id="mePhotoNow"></span><label>Photo <input type="file" id="mePhoto" accept="image/*"></label><button type="button" id="mePhotoNone">Drawn face</button></div>
+  <div class="bar"><button type="button" class="main" data-close>Done</button></div></dialog>
+
+<dialog id="teamBox"><form id="teamForm"><h3>Save as team</h3>
+  <label>Team name <input name="name" required maxlength="60" placeholder="Four drinkers"></label>
+  <div class="soft">Saves who is here now and their sliders. The same name again updates the team.</div>
+  <div class="soft" id="teamError" role="alert"></div>
+  <div class="bar"><button type="button" data-close>Cancel</button><button class="main">Save</button></div></form></dialog>
+
+<dialog id="usageBox"><h3>AI usage</h3>
+  <select id="days" aria-label="Period"><option value="1">Today</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="0">All</option></select>
+  <div id="usage"></div><div class="bar"><button type="button" data-close>Close</button></div></dialog>
+
+<script>
+const $ = id => document.getElementById(id)
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+const num = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n)
+let S, room = null, editing = '', busy = new Set()
+
+async function api(method, path, body) {
+  const r = await fetch('/api/' + path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+  const d = await r.json()
+  if (!r.ok) throw new Error(d.error)
+  return d
+}
+const fill = (select, pairs, value) => { select.replaceChildren(...pairs.map(([v, t]) => el('option', { value: v, textContent: t }))); select.value = value }
+// the models under the account they belong to
+function fillAi(select, value, ...first) {
+  fill(select, first, '')
+  select.append(...Object.entries(S.ais).map(([label, models]) => el('optgroup', { label }, ...Object.entries(models).map(([v, t]) => el('option', { value: v, textContent: `${label} · ${t}` })))))
+  select.value = value
+}
+
+// ---- a face: the person's photo, or a drawn one that is always the same for a name
+function portrait(p) {
+  if (p.photo) return el('img', { className: 'photo', src: p.photo, alt: p.name, title: 'Show it large', onclick: () => { $('bigPhoto').src = p.photo; $('photoBox').showModal() } })
+  let h = 7
+  for (const c of p.name) h = (h * 31 + c.codePointAt(0)) >>> 0
+  const pick = (list, shift) => list[(h >>> shift) % list.length]
+  const skin = pick(['#f3cfb3', '#e8b893', '#d9a07a', '#f0c4a0'], 2), hair = pick(['#3a2a20', '#6b4423', '#a8642a', '#c9a24b', '#8b8782', '#1f1c1a'], 5)
+  const back = pick(['#cfe0d8', '#e5d3b8', '#d3d6e8', '#e8cfcb', '#d8e0bd'], 8), shirt = pick(['#7a3b2e', '#2f5d62', '#4a4e7c', '#6d6a3a', '#5c5c5c'], 11)
+  const woman = p.sex === 'woman'
+  const top = pick(woman ? ['M26 52Q24 18 50 18T74 52Q68 34 50 33T26 52Z', 'M27 50Q26 16 52 17T73 50Q66 30 44 34T27 50Z'] : ['M28 44Q28 18 50 18T72 44Q66 32 50 32T28 44Z', 'M28 42Q30 20 56 18T72 42Q60 28 28 42Z', 'M27 48Q26 34 31 31Q28 40 30 50ZM73 48Q74 34 69 31Q72 40 70 50Z'], 14)
+  const box = el('div', { className: 'photo' })
+  // only fixed drawing parts here, never the person's own text
+  box.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${back}"/>
+    ${woman ? `<path d="M24 50Q22 16 50 16T76 50L78 80H22Z" fill="${hair}"/>` : ''}<path d="M14 100Q16 76 50 75T86 100Z" fill="${shirt}"/><rect x="42" y="62" width="16" height="18" rx="7" fill="${skin}"/>
+    <ellipse cx="50" cy="48" rx="21" ry="25" fill="${skin}"/><path d="${top}" fill="${hair}"/>
+    ${!woman && pick([1, 0, 0], 17) ? `<path d="M30 54Q32 76 50 76T70 54Q66 62 50 61T30 54Z" fill="${hair}"/>` : ''}
+    <g class="flush"><ellipse cx="37" cy="55" rx="6" ry="4"/><ellipse cx="63" cy="55" rx="6" ry="4"/><circle cx="50" cy="53" r="4"/></g>
+    <g fill="#2b2622"><circle cx="41" cy="46" r="2.4"/><circle cx="59" cy="46" r="2.4"/></g>
+    <g fill="none" stroke="#2b2622" stroke-width="1.6" stroke-linecap="round"><path d="M36 40Q41 37 45 40M55 40Q59 37 64 40M50 47L48.5 54H51.5"/>${pick([1, 0, 0], 20) ? '<circle cx="41" cy="46" r="6.5"/><circle cx="59" cy="46" r="6.5"/><path d="M47.5 46H52.5"/>' : ''}</g>
+    ${!woman && pick([1, 0, 0], 23) ? `<path d="M39 60Q50 53 61 60Q50 59 39 60Z" fill="${hair}"/>` : ''}<path class="mouth" d="M43 63Q50 69 57 63Z" fill="${woman ? '#b4433f' : '#8c3a33'}"/></svg>`
+  return box
+}
+
+// a chosen picture becomes a small square one, so it stays light
+async function shrink(file) {
+  const img = await createImageBitmap(file), side = Math.min(img.width, img.height), c = el('canvas', { width: 480, height: 480 })
+  c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 480, 480)
+  return c.toDataURL('image/jpeg', .85)
+}
+
+async function load() {
+  S = await api('GET', 'state')
+  fill($('language'), S.languages.map(l => [l, l]), S.settings.language)
+  $('persons').replaceChildren(el('button', { className: 'row', textContent: `🙋 ${S.settings.me} · you`, onclick: openMe }),
+    ...S.persons.map(p => el('button', { className: 'row', textContent: `${p.emoji} ${p.name} · ${p.speciality}`, onclick: () => openPerson(p) })))
+  const talk = r => el('button', { className: 'row talk' + (room?.id === r.id ? ' on' : ''), textContent: (unfinished(r.id) ? '⏸ ' : '') + r.title, onclick: () => openRoom(r.id) })
+  $('teams').replaceChildren(...S.teams.flatMap(t => {
+    const talks = S.rooms.filter(r => r.team === t.id), open = talks.find(r => r.id === room?.id)
+    const start = () => { openInvite(false, t.id); $('roomForm').elements.name.value = talks.length ? `${t.name} ${talks.length + 1}` : t.name }
+    return [el('button', { className: 'row', textContent: `${t.name} · ${Object.keys(t.people).length}`, title: 'Go to the last conversation of this team', onclick: () => talks.length ? open || openRoom(talks[0].id) : start() }),
+      ...talks.map(talk), el('button', { className: 'row talk soft', textContent: '+ New conversation', onclick: start })]
+  }), ...(S.teams.length ? [] : [el('div', { className: 'soft', style: 'padding:0 11px', textContent: 'Set up a room, then “Save as team”.' })]))
+  $('rooms').replaceChildren(...S.rooms.filter(r => !r.team).map(talk))
+}
+
+// ---- where each conversation stopped: leaving a room or the page loses nothing that was not said yet
+const left = JSON.parse(localStorage.left || '{}')  // room id -> { from: the first message not said yet, paused, rounds, talking, more }
+const unfinished = id => id !== room?.id && !!left[id] && (left[id].paused || left[id].more)
+const keepLeft = () => localStorage.left = JSON.stringify(left)
+function remember() {
+  if (!room) return
+  const from = room.messages.length - (saying ? 1 : 0)
+  left[room.id] = { from, paused, rounds: roundsLeft, talking, more: saying || toCome.length > 0 }
+  keepLeft()
+}
+function forgetLeft(id) { delete left[id]; keepLeft() }
+
+// ---- the talk
+async function openRoom(id) {
+  remember()
+  playing = null; saying = false; cutOff = false; roundsLeft = 0; toCome = []
+  stopSpeaking()
+  setPaused(false)
+  const t = await api('GET', 'rooms/' + id), l = left[id]
+  forgetLeft(id)
+  localStorage.room = id
+  if (l) { roundsLeft = l.rounds; talking = l.talking }
+  l && l.from < t.messages.length ? play(t, l.from, '') : show(t)
+  if (l?.paused) setPaused(true)
+  await load()
+  $('text').focus()
+}
+
+let cards = {}  // name -> the parts of a card that change while they talk
+
+function card(p, ...controls) {
+  const words = el('div', { className: 'words' }), now = el('div', { className: 'balloon', hidden: true }, words), before = el('div', { className: 'before' })
+  const box = el('div', { className: 'card', title: p.speciality }, now, el('div', { className: 'person' }, portrait(p), el('div', { className: 'who' }, el('b', { textContent: p.name }), el('span', { className: 'soft', textContent: p.speciality }))), ...controls, before)
+  cards[p.name] = { box, now, words, before }
+  return box
+}
+
+function show(t, error = '') {
+  room = t
+  $('pausesLabel').hidden = $('top').hidden = $('stage').hidden = $('say').hidden = !t
+  $('error').textContent = error
+  clearTimeout(silence)
+  if (!t) return $('talk').replaceChildren(el('div', { className: 'soft', textContent: 'Choose a room, or open a new one.' }))
+  const u = t.usage
+  cards = {}
+  $('stage').replaceChildren(...t.people.map(p => {
+    const slider = (which, left, right) => {
+      const range = el('input', { type: 'range', min: 0, max: 10, value: p[which] ?? 5, ariaLabel: `${p.name}: ${left} to ${right}` })
+      range.onchange = () => api('PUT', `rooms/${t.id}/level`, { person: p.id, which, value: +range.value })
+      return el('label', { className: 'level' }, el('span', { textContent: left }), range, el('span', { textContent: right }))
+    }
+    return card(p, el('div', { className: 'levels' }, slider('serious', 'funny', 'serious'), slider('speech', 'rough', 'polite')),
+      el('button', { className: 'x', textContent: '×', title: `${p.name} leaves`, ariaLabel: `${p.name} leaves`, hidden: t.people.length < 2, onclick: async () => { await api('DELETE', `rooms/${t.id}/people/${p.id}`); refresh() } }))
+  }))
+  $('meIcon').replaceChildren(portrait({ name: S.settings.me, sex: S.settings.me_sex, photo: S.settings.me_photo }))
+  const ai = el('select', { ariaLabel: 'Account and model of this room', title: 'Who answers in this room: each person on their own account and model, or one for all' })
+  fillAi(ai, t.ai, ['', 'Each their own model'])
+  ai.onchange = async () => { $('error').textContent = ''; try { room.ai = (await api('PUT', `rooms/${t.id}/ai`, { ai: ai.value })).ai } catch (e) { $('error').textContent = e.message } }
+  $('top').replaceChildren(el('b', { textContent: t.title }), ...(t.topic && S.scenes[t.scene].subject ? [el('span', { className: 'topic', textContent: t.topic, title: t.topic })] : []),
+    el('span', { className: 'soft', textContent: `${num(u.input - u.cached + u.output)} new tokens`, title: `${num(u.cached)} more were read from the cache, which costs about a tenth` }),
+    el('span', { style: 'margin-left:auto' }), ai, el('button', { textContent: '+ Invite', hidden: S.persons.every(p => t.people.some(x => x.id === p.id)), onclick: () => openInvite(true) }),
+    el('button', { textContent: 'Save as team', title: 'These persons with their sliders, to invite together later', onclick: () => { $('teamForm').reset(); $('teamError').textContent = ''; $('teamBox').showModal() } }),
+    el('button', { id: 'resetRoom', textContent: 'Reset talk', title: 'Empty the talk, and their memory of it. The persons stay.', onclick: async () => {
+      if (!sure('Reset this room? The whole talk is deleted, the persons stay.')) return
+      talkNo[t.id] = (talkNo[t.id] || 0) + 1  // an answer still on its way belongs to the old talk
+      busy.add(t.id)
+      show({ ...t, messages: [], rounds: 0 })
+      setPaused(false)
+      let fresh, error = ''
+      try { fresh = await api('POST', `rooms/${t.id}/reset`) } catch (e) { error = e.message }
+      busy.delete(t.id)
+      if (room?.id === t.id) error ? ($('error').textContent = error, refresh()) : show(fresh) } }),
+    el('button', { textContent: 'Delete room', onclick: async () => {
+      if (!sure('Delete this room and its talk?')) return
+      setPaused(false)
+      await api('DELETE', 'rooms/' + t.id); toCome = []; stopSpeaking(); show(null); load() } }))
+  drawTalk()
+  if (!error) waitForPause()
+}
+
+// after a change made while a reply may be on its way: the reply brings the new state itself
+async function refresh() { if (room && !busy.has(room.id)) await openRoom(room.id) }
+
+function drawTalk() {
+  const spoken = room.messages.filter(m => m.from !== 'Room'), last = spoken.at(-1)
+  for (const [name, c] of Object.entries(cards)) {
+    const own = spoken.filter(m => m.from === name).map(m => m.text)
+    c.now.hidden = !own.length
+    c.words.textContent = own.at(-1) || ''
+    c.before.replaceChildren(...own.slice(0, -1).reverse().map(text => el('div', { textContent: text })))
+    c.box.classList.toggle('speaking', last?.from === name)
+  }
+  document.querySelector('.speaking')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  $('stage').style.setProperty('--drunk', Math.min((room.rounds || 0) / 6, 1))
+  $('talk').replaceChildren(...room.messages.map(m => m.from === 'Room' ? el('div', { className: 'event', textContent: m.text })
+    : el('div', { className: 'msg' }, el('b', { textContent: m.from + ': ' }), m.text)))
+  const waiting = busy.has(room.id)
+  if (waiting) $('talk').append(el('div', { className: 'soft', textContent: 'The room is thinking…' }))
+  else if (!room.messages.length) $('talk').append(el('div', { className: 'soft', textContent: 'Everyone is here. Say something, or let them start.' }))
+  $('send').disabled = $('alone').disabled = $('pour').disabled = waiting
+  $('pour').hidden = !S.scenes[room.scene].drinks
+  $('pour').textContent = '🍻 Pour' + (room.rounds ? ` · ${room.rounds}` : '')
+  $('talk').scrollTop = $('talk').scrollHeight
+}
+
+// ---- voices: the browser reads the lines aloud, only with voices of this computer, so the talk is sent nowhere
+const VOICES = {
+  man: ['Yuri', 'Юрий', 'Daniel', 'Arthur', 'Gordon', 'Aaron', 'Rishi', 'Reed', 'Rocko', 'Eddy', 'Ralph'],
+  woman: ['Milena', 'Милена', 'Katya', 'Катя', 'Samantha', 'Karen', 'Moira', 'Tessa', 'Catherine', 'Martha', 'Nicky', 'Kathy'],
+}
+let voiceOn = localStorage.voice !== 'off', stopSpeaking = () => {}
+speechSynthesis.getVoices()  // the browser loads the list at the first call
+// ---- pause: everyone freezes and nothing new is asked from the AI; a line cut off in the middle is said again after it
+let paused = false, playing = null, cutOff = false, speaking = false, saying = false
+function setPaused(on) {
+  paused = on
+  $('pause').textContent = on ? '▶ Continue' : '⏸ Pause'
+  $('pause').title = on ? 'Go on from here' : 'Everyone freezes until you continue or write'
+  $('pause').classList.toggle('main', on)
+  if (on && speaking) { cutOff = true; stopSpeaking() }
+  on ? clearTimeout(silence) : waitForPause()
+}
+// a question before deleting a talk: they are silent while it is open, and after a yes nothing of it goes on
+function sure(question) {
+  const was = paused
+  setPaused(true)
+  if (!confirm(question)) { setPaused(was); return false }
+  toCome = []; roundsLeft = 0; cutOff = false; saying = false; playing = null
+  forgetLeft(room.id)
+  return true
+}
+const talkNo = {}  // room id -> how many times it was reset
+$('pause').onclick = () => setPaused(!paused)
+addEventListener('pagehide', () => { remember(); stopSpeaking() })  // otherwise the voice goes on after a refresh
+function drawVoice() { $('voice').textContent = voiceOn ? '🔊 Voice on' : '🔇 Voice off' }
+$('voice').onclick = () => { voiceOn = !voiceOn; localStorage.voice = voiceOn ? 'on' : 'off'; drawVoice(); if (!voiceOn) stopSpeaking() }
+drawVoice()
+
+// each person of a room gets an own voice. When this computer has not enough of them, the same voice is made into
+// another person: played slower it becomes bigger and lower (a man), played faster smaller and higher
+const SIZES = { man: [1, .88, 1.1, .8], woman: [1, 1.13, .92, 1.22], manFromWoman: [.76, .87, .81, .72, .92] }
+function voiceOf(p, lang) {
+  const here = speechSynthesis.getVoices().filter(v => v.localService && v.lang.startsWith(lang))
+  const own = here.filter(v => VOICES[p.sex]?.some(n => v.name.startsWith(n))), list = own.length ? own : here
+  const i = room.people.filter(x => x.sex === p.sex).findIndex(x => x.id === p.id)
+  const low = !own.length && p.sex === 'man', sizes = SIZES[low ? 'manFromWoman' : p.sex] || SIZES.woman
+  return { voice: list[i % list.length], low, size: sizes[Math.floor(i / (list.length || 1)) % sizes.length] }
+}
+
+// only words and the marks that make pauses: a voice reads \ * _ # and emoji by their names
+const aloud = text => text.replace(/[^\p{L}\p{N}\s.,!?…:;()'’%+—–-]/gu, ' ')
+
+function speak(m) {
+  const p = room.people.find(x => x.name === m.from), lang = m.text.replace(/[^а-яё]/gi, '').length > m.text.replace(/[^a-z]/gi, '').length ? 'ru' : 'en'  // an English line may have a Russian name in it
+  const { voice, low, size } = p ? voiceOf(p, lang) : {}
+  if (!voice) return pauseAfter(m)
+  speaking = true
+  const speed = (parseInt(p.age) > 55 ? .95 : 1.1) * (1 - Math.min(room.rounds || 0, 6) * .03)  // slower with age and with every round
+  return new Promise(end => {
+    let over = false
+    const done = () => { if (!over) { over = true; speaking = false; end() } }
+    setTimeout(done, 6000 + m.text.length * 150)  // the browser sometimes forgets to say that it has finished
+    if (size !== 1) {
+      const sound = new Audio()
+      stopSpeaking = () => { sound.pause(); done() }
+      sound.onended = done
+      fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ voice: voice.name, text: aloud(m.text), words: Math.round(175 * speed / size), low }) })
+        .then(r => r.blob()).then(b => {
+          if (over) return
+          sound.src = URL.createObjectURL(b)
+          sound.preservesPitch = false
+          sound.defaultPlaybackRate = sound.playbackRate = size
+          return sound.play()
+        }).catch(() => over || pauseAfter(m).then(done))  // no sound before the first click on the page
+      return
+    }
+    const u = Object.assign(new SpeechSynthesisUtterance(aloud(m.text)), { voice, lang: voice.lang, rate: speed })
+    stopSpeaking = () => { speechSynthesis.cancel(); done() }
+    u.onend = done
+    u.onerror = e => ['interrupted', 'canceled'].includes(e.error) ? done() : pauseAfter(m).then(done)
+    speechSynthesis.speak(u)
+  })
+}
+const pauseAfter = m => new Promise(r => setTimeout(r, toCome.length ? Math.min(900 + m.text.length * 25, 4000) : 0))
+
+// ---- the microphone: the browser turns speech into text in the message box and sends it
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+let listening = null
+$('mic').hidden = !Recognition
+$('mic').onclick = () => {
+  if (listening) return listening.stop()
+  const before = $('text').value.trim(), r = listening = new Recognition()
+  let error = '', quiet
+  const stopAfter = ms => { clearTimeout(quiet); quiet = setTimeout(() => r.stop(), ms) }
+  r.lang = S.settings.language === 'Russian' ? 'ru-RU' : 'en-US'
+  r.interimResults = true
+  r.continuous = true  // otherwise the browser stops at the first breath
+  r.onresult = e => {
+    $('text').value = [before, ...[...e.results].map(x => x[0].transcript.trim())].filter(Boolean).join(' ')
+    stopAfter(3000)
+  }
+  r.onerror = e => { error = e.error }
+  r.onend = () => {
+    clearTimeout(quiet)
+    listening = null
+    $('mic').classList.remove('on')
+    if (error === 'not-allowed') $('error').textContent = 'The microphone is blocked. Allow it for this page in the browser, and for Chrome in System Settings → Privacy & Security → Microphone.'
+    else if (error && error !== 'no-speech' && error !== 'aborted') $('error').textContent = `The microphone did not work: ${error}.`
+    else if (!error && $('text').value.trim()) return $('say').requestSubmit()
+    waitForPause()
+  }
+  $('error').textContent = ''
+  $('mic').classList.add('on')
+  if (paused) setPaused(false)
+  stopSpeaking()  // they stop talking to listen
+  r.start()
+  stopAfter(10000)
+}
+
+let toCome = []  // lines already here but not said yet: they appear one after another, like in a real talk
+async function play(t, seen, error) {
+  toCome = t.messages.splice(seen)
+  playing = t
+  show(t, error)
+  const on = () => playing === t && room === t
+  while (on() && toCome.length) {
+    if (listening || paused) { await new Promise(r => setTimeout(r, 300)); continue }
+    const m = toCome.shift()
+    t.messages.push(m)
+    drawTalk()
+    if (m.from === 'Room') continue
+    saying = voiceOn
+    do {
+      cutOff = false
+      while (paused && on()) await new Promise(r => setTimeout(r, 200))
+      if (on()) await (voiceOn ? speak(m) : pauseAfter(m))
+    } while (cutOff && on())
+    if (on()) saying = false
+  }
+  if (!on()) return
+  playing = null
+  if (!error) waitForPause()
+}
+
+async function say(text, pour = false, pause = false, own = false) {
+  const id = room.id
+  if (busy.has(id)) return
+  clearTimeout(silence)
+  playing = null; saying = false; cutOff = false
+  stopSpeaking()
+  if (paused) setPaused(false)
+  clearTimeout(silence)
+  roundsLeft = own ? roundsLeft - 1 : newTalk()
+  talking = own
+  room.messages.push(...toCome.splice(0))
+  busy.add(id)
+  if (text) { room.messages.push({ from: S.settings.me, text }); $('text').value = '' }
+  const seen = room.messages.length
+  $('error').textContent = ''
+  drawTalk()
+  let t, error
+  const no = talkNo[id]
+  try { t = await api('POST', `rooms/${id}/say`, { text, pour, pause }); error = t.error }
+  catch (e) { error = e.message }
+  if (no !== talkNo[id]) return
+  busy.delete(id)
+  if (room?.id !== id) {  // the answer waits, unsaid, until the user comes back
+    if (t) { const l = left[id]; left[id] = { rounds: 0, ...l, from: Math.min(l?.from ?? seen, seen), more: true }; keepLeft(); load() }
+    return
+  }
+  t ? play(t, seen, error) : (drawTalk(), $('error').textContent = error)
+  $('text').focus()
+}
+
+// Their own talk: it starts when a pause comes (or by the button) and lasts 3-10 rounds, another number every time.
+// Then they wait for the user, so a forgotten page costs nothing.
+let silence, roundsLeft = 0, talking = false
+const newTalk = () => 3 + Math.floor(Math.random() * 8)
+function waitForPause() {
+  clearTimeout(silence)
+  if (!room || playing || paused || busy.has(room.id) || roundsLeft <= 0 || !(talking || $('pauses').checked)) return
+  const id = room.id, asked = room.messages.at(-1)?.text.trim().endsWith('?')  // a question: leave time to answer it
+  silence = setTimeout(() => {
+    if (room?.id !== id) return
+    const away = document.hidden || listening || $('text').value.trim() || document.querySelector('dialog[open]')
+    away ? waitForPause() : say('', false, !talking, true)
+  }, talking && !asked ? 2000 + Math.random() * 4000 : 15000 + Math.random() * 20000)
+}
+$('pauses').checked = localStorage.pauses !== 'off'
+$('pauses').onchange = e => { localStorage.pauses = e.target.checked ? 'on' : 'off'; waitForPause() }
+$('text').oninput = waitForPause
+$('say').onsubmit = e => { e.preventDefault(); const text = $('text').value.trim(); if (text) say(text) }
+$('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('say').requestSubmit() } }
+$('alone').onclick = () => { roundsLeft = newTalk(); say('', false, false, true) }
+$('pour').onclick = () => say('', true)
+$('meIcon').onclick = e => { e.stopPropagation(); openMe() }
+function openMe() {
+  $('meSex').value = S.settings.me_sex; $('mePhoto').value = ''
+  $('mePhotoNow').replaceChildren(portrait({ name: S.settings.me, sex: S.settings.me_sex, photo: S.settings.me_photo }))
+  if (!$('meBox').open) $('meBox').showModal()
+}
+async function saveMe(change) { S.settings = await api('PUT', 'settings', change); openMe(); refresh() }
+$('meSex').onchange = e => saveMe({ me_sex: e.target.value })
+$('mePhoto').onchange = async e => { if (e.target.files[0]) saveMe({ me_photo: await shrink(e.target.files[0]) }) }
+$('mePhotoNone').onclick = () => saveMe({ me_photo: '' })
+$('language').onchange = e => api('PUT', 'settings', { language: e.target.value })
+
+// ---- persons
+const F = $('personForm').elements
+const manner = () => { $('manner').textContent = S.personalities[F.personality.value]; $('drunkText').textContent = S.drunk[F.drunk.value] }
+function openPerson(p) {
+  editing = p.id || ''
+  $('personTitle').textContent = editing ? p.name : 'New persons'
+  $('templatePick').hidden = !!editing
+  if (!editing) fill(F.template, [['', 'Empty'], ...S.persons.map(x => [x.id, `${x.name} · ${x.speciality}`])], p.template || '')
+  $('nameText').textContent = editing ? 'Name' : 'Name, or several with commas'
+  F.name.maxLength = editing ? 40 : 300
+  F.name.placeholder = editing ? '' : 'Kolya, Misha, Gena'
+  fill(F.personality, Object.keys(S.personalities).map(k => [k, k]), p.personality || 'storyteller')
+  fill(F.drunk, Object.keys(S.drunk).map(k => [k, k]), p.drunk || 'holds it well')
+  fillAi(F.ai, p.ai || S.persons.at(-1)?.ai || Object.keys(Object.values(S.ais)[0])[0])
+  $('photoFile').value = ''
+  for (const k of ['name', 'emoji', 'speciality', 'age', 'education', 'family', 'hobbies', 'details', 'photo']) F[k].value = p[k] || ''
+  F.sex.value = p.sex || 'man'
+  F.serious.value = p.serious ?? 5; F.speech.value = p.speech ?? 5
+  $('personDelete').hidden = $('personCopy').hidden = !editing
+  $('personError').textContent = ''
+  manner(); drawPhoto()
+  if (!$('personBox').open) $('personBox').showModal()
+}
+F.personality.onchange = F.drunk.onchange = manner
+const drawPhoto = () => $('photoNow').replaceChildren(portrait({ name: F.name.value, sex: F.sex.value, photo: F.photo.value }))
+F.name.oninput = F.sex.onchange = drawPhoto
+$('photoFile').onchange = async e => { if (e.target.files[0]) { F.photo.value = await shrink(e.target.files[0]); drawPhoto() } }
+$('photoNone').onclick = () => { F.photo.value = ''; $('photoFile').value = ''; drawPhoto() }
+F.template.onchange = () => { const name = F.name.value; openPerson({ ...S.persons.find(p => p.id === F.template.value), id: '', name, photo: '', template: F.template.value }) }
+$('addPerson').onclick = () => openPerson({})
+$('personCopy').onclick = () => { openPerson({ ...Object.fromEntries(new FormData($('personForm'))), id: '', name: '', photo: '', template: editing }); F.name.focus() }
+$('personDelete').onclick = async () => { if (confirm('Delete this person?')) { await api('DELETE', 'persons/' + editing); $('personBox').close(); load() } }
+$('personForm').onsubmit = async e => {
+  e.preventDefault()
+  const body = Object.fromEntries(new FormData(e.target))
+  try { await (editing ? api('PUT', 'persons/' + editing, body) : api('POST', 'persons', body)) }
+  catch (err) { return $('personError').textContent = err.message }
+  $('personBox').close()
+  await load()
+  refresh()
+}
+
+// ---- new room, or inviting into the open one
+let inviting = false
+function openInvite(into, team = '') {
+  inviting = into
+  $('roomForm').reset(); $('roomError').textContent = ''
+  $('roomTitle').textContent = into ? 'Invite to ' + room.title : 'New room'
+  $('roomSave').textContent = into ? 'Invite' : 'Open room'
+  $('scenePick').hidden = $('nameLabel').hidden = into
+  fill($('roomForm').elements.scene, Object.entries(S.scenes).map(([k, x]) => [k, x.label]), Object.keys(S.scenes)[0])
+  const free = S.persons.filter(p => !into || !room.people.some(x => x.id === p.id))
+  $('guests').replaceChildren(...free.map(p => el('label', { className: 'check' }, el('input', { type: 'checkbox', name: 'people', value: p.id }), `${p.emoji} ${p.name} · ${p.speciality}`)))
+  $('teamPick').hidden = !S.teams.length
+  fill($('roomForm').elements.team, [['', 'No team'], ...S.teams.map(t => [t.id, t.name])], team)
+  pickTeam()
+  $('roomBox').showModal()
+}
+const pickScene = () => $('topicLabel').hidden = inviting || !S.scenes[$('roomForm').elements.scene.value].subject
+$('roomForm').elements.scene.onchange = pickScene
+function pickTeam() {
+  const team = S.teams.find(t => t.id === $('roomForm').elements.team.value)
+  $('teamDelete').hidden = !team
+  if (team?.scene) $('roomForm').elements.scene.value = team.scene
+  pickScene()
+  document.querySelectorAll('#guests input').forEach(i => i.checked = !!team && i.value in team.people)
+}
+$('roomForm').elements.team.onchange = pickTeam
+$('teamDelete').onclick = async () => { if (confirm('Delete this team? The persons stay.')) { await api('DELETE', 'teams/' + $('roomForm').elements.team.value); $('roomBox').close(); load() } }
+$('teamForm').onsubmit = async e => {
+  e.preventDefault()
+  try { await api('POST', 'teams', { name: e.target.elements.name.value, room: room.id }) }
+  catch (err) { return $('teamError').textContent = err.message }
+  $('teamBox').close(); load()
+}
+$('addRoom').onclick = () => openInvite(false)
+$('roomForm').onsubmit = async e => {
+  e.preventDefault()
+  const f = new FormData(e.target), people = f.getAll('people')
+  try {
+    if (inviting) { await api('POST', `rooms/${room.id}/people`, { people, team: f.get('team') }); refresh() }
+    else await openRoom((await api('POST', 'rooms', { name: f.get('name'), people, topic: f.get('topic'), scene: f.get('scene'), team: f.get('team') })).id)
+  } catch (err) { return $('roomError').textContent = err.message }
+  $('roomBox').close(); await load(); $('text').focus()
+}
+
+// ---- usage
+async function usage() {
+  const u = await api('GET', 'usage?days=' + $('days').value)
+  const row = r => el('tr', {}, ...[r.label, r.calls, num(r.input), num(r.cached), num(r.output), r.cost_usd ? '≈ $' + r.cost_usd.toFixed(3) : ''].map(x => el('td', { textContent: x })))
+  const block = (title, rows) => el('table', {}, el('tr', {}, ...[title, 'calls', 'input', 'of it cached', 'output', 'price'].map(x => el('th', { textContent: x }))), ...rows.map(row))
+  $('usage').replaceChildren(...(u.total.calls ? [block('By account', [...u.accounts, { ...u.total, label: 'Total' }]), block('By room', u.rooms)]
+    : [el('p', { className: 'soft', textContent: 'No calls in this period.' })]))
+}
+$('usageOpen').onclick = () => { usage(); $('usageBox').showModal() }
+$('days').onchange = usage
+$('reload').onclick = () => location.reload()
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close())
+
+setPaused(false)
+load().then(() => S.rooms.length ? openRoom((S.rooms.find(r => r.id === localStorage.room) || S.rooms[0]).id) : show(null))
+</script>
+</html>
